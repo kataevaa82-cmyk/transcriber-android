@@ -4,6 +4,6 @@
 
 ## Скачать
 
-Откройте раздел **Releases** справа и скачайте файл `Transcriber-Android-Universal.apk`.
+[Скачать Transcriber-Android-Universal.apk](https://github.com/kataevaa82-cmyk/transcriber-android/releases/download/v2.1.0/Transcriber-Android-Universal.apk)
 
 Поддерживается Android 8.0 и новее.
