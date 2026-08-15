@@ -35,6 +35,13 @@ jobs:
           Expand-Archive -LiteralPath C:\harmony-tools\tools.zip -DestinationPath C:\harmony-tools -Force
           Remove-Item -LiteralPath C:\harmony-tools\tools.zip -Force
 
+      - name: Save HarmonyOS command line tools cache
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\harmony-tools
+          key: harmony-commandline-5.0.5.200-windows
+
       - name: Download offline speech models
         shell: pwsh
         run: |
@@ -66,6 +73,11 @@ jobs:
           curl.exe -L --retry 8 -o "$raw\3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx" `
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
 
+          $libs = Join-Path $env:GITHUB_WORKSPACE 'TranscriberHarmony\entry\libs'
+          New-Item -ItemType Directory -Force -Path $libs | Out-Null
+          curl.exe -L --retry 8 -o "$libs\sherpa_onnx.har" `
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.4/sherpa_onnx-v1.13.4.har"
+
       - name: Locate HarmonyOS build tools
         id: locate
         shell: pwsh
@@ -81,6 +93,7 @@ jobs:
         working-directory: TranscriberHarmony
         shell: pwsh
         run: |
+          & "${{ steps.locate.outputs.ohpm }}" config set registry https://repo.harmonyos.com/ohpm/
           & "${{ steps.locate.outputs.ohpm }}" install --all
 
       - name: Build unsigned HAP
@@ -96,4 +109,3 @@ jobs:
           name: Transcriber-HarmonyOS-unsigned
           path: TranscriberHarmony/entry/build/default/outputs/**/*.hap
           if-no-files-found: error
-

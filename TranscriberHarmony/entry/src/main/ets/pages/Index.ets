@@ -171,7 +171,7 @@ struct Index {
   private nameFromLink(value: string): string {
     const lower = value.toLowerCase();
     if (lower.indexOf('drive.google.com') >= 0 || lower.indexOf('drive.usercontent.google.com') >= 0) {
-      return 'Файл из Google Drive.media';
+      return 'Файл из Google Drive';
     }
     const name = this.nameFromUri(value);
     return name.indexOf('.') > 0 ? name : `${name}.media`;
@@ -533,7 +533,8 @@ struct Index {
       .borderRadius(16);
 
       Row() {
-        Text(this.selectedName.length > 0 && this.selectedName.toLowerCase().match(/\.(mp4|mkv|mov|avi|webm|3gp|m4v)$/) ? '▶' : '♪')
+        Text(this.selectedFromDrive ? '☁' :
+          this.selectedName.length > 0 && this.selectedName.toLowerCase().match(/\.(mp4|mkv|mov|avi|webm|3gp|m4v)$/) ? '▶' : '♪')
           .fontSize(23)
           .fontWeight(FontWeight.Bold)
           .fontColor(PURPLE)
@@ -550,7 +551,8 @@ struct Index {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%');
-          Text(this.selectedName.length > 0 ? 'Файл готов к обработке' : 'Нажмите, чтобы выбрать запись')
+          Text(this.selectedName.length > 0 ? 'Файл готов к обработке' :
+            this.importMode === 0 ? 'Нажмите, чтобы выбрать запись' : 'Вставьте ссылку ниже')
             .fontSize(13)
             .fontColor(MUTED)
             .width('100%');
