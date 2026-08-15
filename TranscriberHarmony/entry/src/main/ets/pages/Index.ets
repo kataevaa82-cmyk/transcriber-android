@@ -236,7 +236,20 @@ struct Index {
       task.on('fail', (_errorCode: number): void => {
         this.fail(this.isGoogleDriveLink(sourceLink) ?
           'Google Drive не отдал файл. Откройте доступ по ссылке' : 'Не удалось загрузить файл по ссылке');
-      })…154 tokens truncated…);
+      });
+    } catch (_error) {
+      this.fail(this.isGoogleDriveLink(sourceLink) ?
+        'Google Drive не отдал файл. Откройте доступ по ссылке' : 'Не удалось загрузить файл по ссылке');
+    }
+  }
+
+  private isGoogleDriveLink(value: string): boolean {
+    const lower = value.toLowerCase();
+    return lower.indexOf('drive.google.com') >= 0 || lower.indexOf('drive.usercontent.google.com') >= 0;
+  }
+
+  private extension(): string {
+    const dot = this.selectedName.lastIndexOf('.');
     if (dot < 0 || dot === this.selectedName.length - 1) {
       return '.media';
     }
