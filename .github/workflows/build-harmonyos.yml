@@ -1,0 +1,111 @@
+name: Build HarmonyOS HAP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "TranscriberHarmony/**"
+      - ".github/workflows/build-harmonyos.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache HarmonyOS command line tools
+        id: cache-tools
+        uses: actions/cache@v4
+        with:
+          path: C:\harmony-tools
+          key: harmony-commandline-5.0.5.200-windows
+
+      - name: Download HarmonyOS command line tools
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          New-Item -ItemType Directory -Force -Path C:\harmony-tools | Out-Null
+          curl.exe -L --retry 8 --retry-delay 5 `
+            -o C:\harmony-tools\tools.zip `
+            "https://huggingface.co/csukuangfj/harmonyos-commandline-tools/resolve/main/commandline-tools-windows-x64-5.0.5.200.zip?download=true"
+          Expand-Archive -LiteralPath C:\harmony-tools\tools.zip -DestinationPath C:\harmony-tools -Force
+          Remove-Item -LiteralPath C:\harmony-tools\tools.zip -Force
+
+      - name: Save HarmonyOS command line tools cache
+        if: steps.cache-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\harmony-tools
+          key: harmony-commandline-5.0.5.200-windows
+
+      - name: Download offline speech models
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $raw = Join-Path $env:GITHUB_WORKSPACE 'TranscriberHarmony\entry\src\main\resources\rawfile'
+          New-Item -ItemType Directory -Force -Path $raw | Out-Null
+
+          curl.exe -L --retry 8 -o "$raw\ru.tar.bz2" `
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-small-zipformer-ru-2024-09-18.tar.bz2"
+          tar.exe -xjf "$raw\ru.tar.bz2" -C $raw
+          Remove-Item -LiteralPath "$raw\ru.tar.bz2" -Force
+          $ru = Join-Path $raw 'sherpa-onnx-small-zipformer-ru-2024-09-18'
+          Get-ChildItem -LiteralPath $ru -File | Where-Object {
+            $_.Name -notin @('encoder.int8.onnx', 'decoder.onnx', 'joiner.int8.onnx', 'tokens.txt')
+          } | Remove-Item -Force
+          if (Test-Path "$ru\test_wavs") { Remove-Item -LiteralPath "$ru\test_wavs" -Recurse -Force }
+
+          curl.exe -L --retry 8 -o "$raw\silero_vad.onnx" `
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
+
+          curl.exe -L --retry 8 -o "$raw\diarization.tar.bz2" `
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"
+          tar.exe -xjf "$raw\diarization.tar.bz2" -C $raw
+          Remove-Item -LiteralPath "$raw\diarization.tar.bz2" -Force
+          $diarization = Join-Path $raw 'sherpa-onnx-pyannote-segmentation-3-0'
+          Get-ChildItem -LiteralPath $diarization -File | Where-Object { $_.Name -ne 'model.int8.onnx' } | Remove-Item -Force
+
+          curl.exe -L --retry 8 -o "$raw\3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx" `
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
+
+          $libs = Join-Path $env:GITHUB_WORKSPACE 'TranscriberHarmony\entry\libs'
+          New-Item -ItemType Directory -Force -Path $libs | Out-Null
+          curl.exe -L --retry 8 -o "$libs\sherpa_onnx.har" `
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.4/sherpa_onnx-v1.13.4.har"
+
+      - name: Locate HarmonyOS build tools
+        id: locate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ohpm = Get-ChildItem C:\harmony-tools -Recurse -Filter ohpm.bat | Select-Object -First 1
+          $hvigor = Get-ChildItem C:\harmony-tools -Recurse -Filter hvigorw.bat | Select-Object -First 1
+          if (-not $ohpm -or -not $hvigor) { throw 'HarmonyOS build tools were not found' }
+          "ohpm=$($ohpm.FullName)" >> $env:GITHUB_OUTPUT
+          "hvigor=$($hvigor.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Install HarmonyOS dependencies
+        working-directory: TranscriberHarmony
+        shell: pwsh
+        run: |
+          & "${{ steps.locate.outputs.ohpm }}" config set registry https://repo.harmonyos.com/ohpm/
+          & "${{ steps.locate.outputs.ohpm }}" install --all
+
+      - name: Build unsigned HAP
+        working-directory: TranscriberHarmony
+        shell: pwsh
+        run: |
+          & "${{ steps.locate.outputs.hvigor }}" assembleHap --mode module `
+            -p product=default -p module=entry@default -p buildMode=release --no-daemon
+
+      - name: Upload HAP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Transcriber-HarmonyOS-unsigned
+          path: TranscriberHarmony/entry/build/default/outputs/**/*.hap
+          if-no-files-found: error

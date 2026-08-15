@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "ru.transcriptor.harmony",
+    "vendor": "Transcriber",
+    "versionCode": 1010000,
+    "versionName": "1.1.0",
+    "icon": "$media:transcriber_icon",
+    "label": "$string:app_name"
+  }
+}
