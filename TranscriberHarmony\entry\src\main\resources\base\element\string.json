@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Локальная транскрибация аудио и видео"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Локальная транскрибация аудио и видео"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Транскрибатор"
+    }
+  ]
+}
