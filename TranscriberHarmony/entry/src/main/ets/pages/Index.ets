@@ -233,7 +233,7 @@ struct Index {
           this.fail('Не удалось открыть загруженный файл');
         }
       });
-      task.on('fail', (_errorCode: number): void => {
+      task.on('fail', (): void => {
         this.fail(this.isGoogleDriveLink(sourceLink) ?
           'Google Drive не отдал файл. Откройте доступ по ссылке' : 'Не удалось загрузить файл по ссылке');
       });
@@ -730,7 +730,6 @@ struct Index {
           }
         }
         .width('100%')
-        .maxWidth(620)
         .padding({ left: 16, right: 16, top: 16, bottom: 38 });
       }.width('100%').height('100%').align(Alignment.Top);
     }.width('100%').height('100%');

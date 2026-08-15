@@ -68,7 +68,6 @@ function initRecognizer(context: Context): OfflineRecognizer {
 function initDiarizer(context: Context): OfflineSpeakerDiarization {
   const config = new OfflineSpeakerDiarizationConfig();
   config.segmentation.pyannote.model = 'sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx';
-  config.segmentation.pyannote.windowShiftRatio = 0.1;
   config.segmentation.numThreads = 2;
   config.segmentation.debug = false;
   config.embedding.model = '3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx';
@@ -231,4 +230,3 @@ workerPort.onmessageerror = (_event: MessageEvents): void => {
 workerPort.onerror = (event: ErrorEvent): void => {
   workerPort.postMessage({ msgType: 'error', message: event.message });
 };
-
